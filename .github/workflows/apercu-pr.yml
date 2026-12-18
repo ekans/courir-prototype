@@ -75,7 +75,7 @@ jobs:
               per_page: 100,
             });
             const previous = comments.find(
-              (c) => c.user.login === 'github-actions[bot]' && c.body.includes(marker),
+              (comment) => comment.user.login === 'github-actions[bot]' && comment.body.includes(marker),
             );
 
             if (previous) {

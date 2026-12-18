@@ -4,10 +4,10 @@ require "uri"
 require "yaml"
 
 ROOT = Pathname.new(__dir__).join("..").expand_path
-TAILLE_IMAGE_MAX = 2 * 1024 * 1024
-CHAMPS_MEDIAS = %w[photo affiche logo].freeze
-CHAMPS_URL = %w[site lien].freeze
-CHAMPS_REQUIS = {
+MAX_IMAGE_SIZE = 2 * 1024 * 1024
+MEDIA_FIELDS = %w[photo affiche logo].freeze
+URL_FIELDS = %w[site lien].freeze
+REQUIRED_FIELDS = {
   "accueil" => %w[titre chapo bouton photo photo_description titre_onglet description_moteurs],
   "presentation" => %w[titre],
   "lieux" => %w[titre sans_javascript lieux parcours],
@@ -18,7 +18,7 @@ CHAMPS_REQUIS = {
   "membres" => %w[titre jeu jeu_consigne jeu_compteur jeu_cache membres],
   "partenaires" => %w[titre partenaires]
 }.freeze
-LISTES_REQUISES = {
+REQUIRED_LISTS = {
   "adhesion" => { "tarifs" => %w[libelle prix] },
   "semaine" => { "sorties" => %w[jour texte] },
   "lieux" => { "parcours" => %w[km texte openrunner passe_par] },
@@ -31,7 +31,7 @@ def present?(value)
   !value.nil? && (!value.respond_to?(:empty?) || !value.empty?)
 end
 
-def url_web?(value)
+def web_url?(value)
   return false unless value.is_a?(String)
 
   uri = URI.parse(value)
@@ -40,174 +40,174 @@ rescue URI::InvalidURIError
   false
 end
 
-def valider_fichier_local(value, chemin, errors)
+def validate_local_file(value, path, errors)
   return if value.match?(%r{\Ahttps?://}i)
 
-  relatif = Pathname.new(value)
-  if relatif.absolute? || value.split("/").include?("..")
-    errors << "#{chemin} doit utiliser un chemin relatif à l'intérieur du dépôt."
+  relative = Pathname.new(value)
+  if relative.absolute? || value.split("/").include?("..")
+    errors << "#{path} doit utiliser un chemin relatif à l'intérieur du dépôt."
     return
   end
 
-  fichier = ROOT.join(relatif).expand_path
-  unless fichier.file?
-    errors << "#{chemin} : fichier introuvable « #{value} »."
+  file = ROOT.join(relative).expand_path
+  unless file.file?
+    errors << "#{path} : fichier introuvable « #{value} »."
   end
 end
 
-def valider_valeurs(value, chemin, errors)
+def validate_values(value, path, errors)
   case value
   when Hash
-    value.each do |cle, enfant|
-      chemin_enfant = "#{chemin}.#{cle}"
-      if CHAMPS_MEDIAS.include?(cle) && enfant.is_a?(String)
-        valider_fichier_local(enfant, chemin_enfant, errors)
+    value.each do |key, child|
+      child_path = "#{path}.#{key}"
+      if MEDIA_FIELDS.include?(key) && child.is_a?(String)
+        validate_local_file(child, child_path, errors)
       end
-      if CHAMPS_URL.include?(cle) && present?(enfant) && !url_web?(enfant)
-        errors << "#{chemin_enfant} doit être une adresse http:// ou https:// valide."
+      if URL_FIELDS.include?(key) && present?(child) && !web_url?(child)
+        errors << "#{child_path} doit être une adresse http:// ou https:// valide."
       end
-      valider_valeurs(enfant, chemin_enfant, errors)
+      validate_values(child, child_path, errors)
     end
   when Array
-    value.each_with_index do |enfant, index|
-      valider_valeurs(enfant, "#{chemin}[#{index}]", errors)
+    value.each_with_index do |child, index|
+      validate_values(child, "#{path}[#{index}]", errors)
     end
   end
 end
 
-def valider_liens_markdown(corps, chemin, errors)
-  corps.scan(/!?\[[^\]]*\]\(([^)]+)\)/).flatten.each do |destination|
-    cible = destination.strip.split(/\s+/).first.to_s
-    next if cible.empty? || cible.start_with?("#") || cible.match?(%r{\A(?:https?:|mailto:|tel:)}i)
+def validate_markdown_links(body, path, errors)
+  body.scan(/!?\[[^\]]*\]\(([^)]+)\)/).flatten.each do |destination|
+    target = destination.strip.split(/\s+/).first.to_s
+    next if target.empty? || target.start_with?("#") || target.match?(%r{\A(?:https?:|mailto:|tel:)}i)
 
-    fichier = cible.split("#", 2).first.split("?", 2).first
-    next if fichier.empty?
+    file = target.split("#", 2).first.split("?", 2).first
+    next if file.empty?
 
-    valider_fichier_local(URI::DEFAULT_PARSER.unescape(fichier), "#{chemin} (lien Markdown)", errors)
+    validate_local_file(URI::DEFAULT_PARSER.unescape(file), "#{path} (lien Markdown)", errors)
   end
 end
 
-def valider_champs(item, requis, chemin, errors)
+def validate_fields(item, required, path, errors)
   unless item.is_a?(Hash)
-    errors << "#{chemin} doit être un bloc de champs."
+    errors << "#{path} doit être un bloc de champs."
     return
   end
 
-  requis.each do |champ|
-    errors << "#{chemin}.#{champ} est obligatoire." unless present?(item[champ])
+  required.each do |field|
+    errors << "#{path}.#{field} est obligatoire." unless present?(item[field])
   end
 end
 
-def valider_doublons(items, chemin, errors)
-  vus = {}
+def validate_duplicates(items, path, errors)
+  seen = {}
   items.each_with_index do |item, index|
     next unless item.is_a?(Hash)
 
-    cle = yield(item)
-    next unless present?(cle)
+    key = yield(item)
+    next unless present?(key)
 
-    normalisee = cle.to_s.strip.downcase
-    if vus.key?(normalisee)
-      errors << "#{chemin}[#{index}] duplique #{chemin}[#{vus[normalisee]}] : « #{cle} »."
+    normalized = key.to_s.strip.downcase
+    if seen.key?(normalized)
+      errors << "#{path}[#{index}] duplique #{path}[#{seen[normalized]}] : « #{key} »."
     else
-      vus[normalisee] = index
+      seen[normalized] = index
     end
   end
 end
 
 errors = []
-fichiers = Dir[ROOT.join("_rubriques/*.md")].sort
-slugs = fichiers.map { |fichier| File.basename(fichier, ".md") }
+files = Dir[ROOT.join("_rubriques/*.md")].sort
+slugs = files.map { |file| File.basename(file, ".md") }
 
-(CHAMPS_REQUIS.keys - slugs).each do |slug|
+(REQUIRED_FIELDS.keys - slugs).each do |slug|
   errors << "_rubriques/#{slug}.md est obligatoire."
 end
-(slugs - CHAMPS_REQUIS.keys).each do |slug|
+(slugs - REQUIRED_FIELDS.keys).each do |slug|
   errors << "_rubriques/#{slug}.md n'est pas une rubrique reconnue."
 end
 
-fichiers.each do |fichier|
-  slug = File.basename(fichier, ".md")
-  chemin = Pathname.new(fichier).relative_path_from(ROOT).to_s
-  lignes = File.readlines(fichier)
+files.each do |file|
+  slug = File.basename(file, ".md")
+  path = Pathname.new(file).relative_path_from(ROOT).to_s
+  lines = File.readlines(file)
 
-  unless lignes.first&.strip == "---"
-    errors << "#{chemin} doit commencer par une ligne ---."
+  unless lines.first&.strip == "---"
+    errors << "#{path} doit commencer par une ligne ---."
     next
   end
 
-  fin = lignes.each_index.find { |index| index.positive? && lignes[index].strip == "---" }
-  unless fin
-    errors << "#{chemin} : la seconde ligne --- est manquante."
+  closing_index = lines.each_index.find { |index| index.positive? && lines[index].strip == "---" }
+  unless closing_index
+    errors << "#{path} : la seconde ligne --- est manquante."
     next
   end
 
   begin
-    donnees = YAML.safe_load(lignes[1...fin].join, permitted_classes: [Date, Time], aliases: false)
-  rescue Psych::Exception => e
-    errors << "#{chemin} : YAML illisible. Vérifiez les guillemets, les deux-points et l'indentation. Détail : #{e.message.lines.first.strip}"
+    data = YAML.safe_load(lines[1...closing_index].join, permitted_classes: [Date, Time], aliases: false)
+  rescue Psych::Exception => error
+    errors << "#{path} : YAML illisible. Vérifiez les guillemets, les deux-points et l'indentation. Détail : #{error.message.lines.first.strip}"
     next
   end
 
-  unless donnees.is_a?(Hash)
-    errors << "#{chemin} : le haut du fichier doit contenir des champs YAML."
+  unless data.is_a?(Hash)
+    errors << "#{path} : le haut du fichier doit contenir des champs YAML."
     next
   end
 
-  valider_champs(donnees, CHAMPS_REQUIS.fetch(slug, []), chemin, errors)
-  valider_valeurs(donnees, chemin, errors)
-  valider_liens_markdown(lignes[(fin + 1)..].to_a.join, chemin, errors)
+  validate_fields(data, REQUIRED_FIELDS.fetch(slug, []), path, errors)
+  validate_values(data, path, errors)
+  validate_markdown_links(lines[(closing_index + 1)..].to_a.join, path, errors)
 
-  LISTES_REQUISES.fetch(slug, {}).each do |liste, requis|
-    items = donnees[liste]
+  REQUIRED_LISTS.fetch(slug, {}).each do |list, required|
+    items = data[list]
     unless items.is_a?(Array)
-      errors << "#{chemin}.#{liste} doit être une liste."
+      errors << "#{path}.#{list} doit être une liste."
       next
     end
 
     items.each_with_index do |item, index|
-      valider_champs(item, requis, "#{chemin}.#{liste}[#{index}]", errors)
+      validate_fields(item, required, "#{path}.#{list}[#{index}]", errors)
     end
   end
 
-  if slug == "partenaires" && donnees["partenaires"].is_a?(Array)
-    donnees["partenaires"].each_with_index do |partenaire, index|
-      next unless partenaire.is_a?(Hash) && present?(partenaire["reseaux"])
+  if slug == "partenaires" && data["partenaires"].is_a?(Array)
+    data["partenaires"].each_with_index do |partner, index|
+      next unless partner.is_a?(Hash) && present?(partner["reseaux"])
 
-      reseaux = partenaire["reseaux"]
-      unless reseaux.is_a?(Array)
-        errors << "#{chemin}.partenaires[#{index}].reseaux doit être une liste."
+      networks = partner["reseaux"]
+      unless networks.is_a?(Array)
+        errors << "#{path}.partenaires[#{index}].reseaux doit être une liste."
         next
       end
-      reseaux.each_with_index do |reseau, index_reseau|
-        valider_champs(reseau, %w[nom lien], "#{chemin}.partenaires[#{index}].reseaux[#{index_reseau}]", errors)
+      networks.each_with_index do |network, network_index|
+        validate_fields(network, %w[nom lien], "#{path}.partenaires[#{index}].reseaux[#{network_index}]", errors)
       end
     end
-    valider_doublons(donnees["partenaires"], "#{chemin}.partenaires", errors) { |item| item["nom"] }
+    validate_duplicates(data["partenaires"], "#{path}.partenaires", errors) { |item| item["nom"] }
   end
 
-  if slug == "membres" && donnees["membres"].is_a?(Array)
-    valider_doublons(donnees["membres"], "#{chemin}.membres", errors) do |item|
+  if slug == "membres" && data["membres"].is_a?(Array)
+    validate_duplicates(data["membres"], "#{path}.membres", errors) do |item|
       "#{item["prenom"]} #{item["nom"]}".strip
     end
   end
 
-  if slug == "lieux" && donnees["parcours"].is_a?(Array)
-    valider_doublons(donnees["parcours"], "#{chemin}.parcours", errors) { |item| item["openrunner"] }
+  if slug == "lieux" && data["parcours"].is_a?(Array)
+    validate_duplicates(data["parcours"], "#{path}.parcours", errors) { |item| item["openrunner"] }
   end
 end
 
-Dir[ROOT.join("photos/**/*")].each do |fichier|
-  next unless File.file?(fichier) && File.size(fichier) > TAILLE_IMAGE_MAX
+Dir[ROOT.join("photos/**/*")].each do |file|
+  next unless File.file?(file) && File.size(file) > MAX_IMAGE_SIZE
 
-  chemin = Pathname.new(fichier).relative_path_from(ROOT)
-  errors << "#{chemin} dépasse 2 Mo ; réduisez l'image avant de la publier."
+  path = Pathname.new(file).relative_path_from(ROOT)
+  errors << "#{path} dépasse 2 Mo ; réduisez l'image avant de la publier."
 end
 
 if errors.empty?
-  puts "#{fichiers.length} rubriques validées : champs, listes, liens et médias locaux sont cohérents."
+  puts "#{files.length} rubriques validées : champs, listes, liens et médias locaux sont cohérents."
 else
   warn "Contenu à corriger :"
-  errors.each { |erreur| warn " - #{erreur}" }
+  errors.each { |error| warn " - #{error}" }
   exit 1
 end

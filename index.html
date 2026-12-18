@@ -325,66 +325,66 @@ footer{padding:1.25rem max(var(--m),calc(50% - 36rem)) 2.25rem;font-size:.9rem;d
 </main>
 <footer><span>© 2026 Courir Fonsegrives, section de l'USQF</span><span>Quint-Fonsegrives, Haute-Garonne</span></footer>
 <script>
-new ResizeObserver(function(e){var t=e[0].target;document.documentElement.style.scrollPaddingTop=t.offsetHeight+parseFloat(getComputedStyle(t).top)+"px";}).observe(document.querySelector(".top"));
+new ResizeObserver(function(entries){var header=entries[0].target;document.documentElement.style.scrollPaddingTop=header.offsetHeight+parseFloat(getComputedStyle(header).top)+"px";}).observe(document.querySelector(".top"));
 (function(){
-  var R={{ lieux.parcours | jsonify }},ordre={{ lieux.lieux | jsonify }};
-  R.forEach(function(r){r.passe_par.forEach(function(l){if(ordre.indexOf(l)<0)ordre.push(l);});});
-  var P=ordre.map(function(l){return [l,R.filter(function(r){return r.passe_par.indexOf(l)>=0;})];});
-  var wall=document.getElementById("wall"),list=document.getElementById("list"),place=document.getElementById("place"),count=document.getElementById("count"),btns=[];
-  function pick(i){
-    btns.forEach(function(b,j){b.setAttribute("aria-pressed",j===i?"true":"false");});
-    place.textContent=P[i][0];
-    var n=P[i][1].length;
-    count.textContent=n===1?"Un parcours y passe.":n+" parcours y passent.";
-    list.innerHTML=P[i][1].map(function(r){
-      return "<li><b>"+r.km+" km</b><span>"+r.texte+'</span><a href="http://www.openrunner.com/index.php?id='+r.openrunner+'">Voir le plan<span class="sr"> du parcours de '+r.km+" km</span></a></li>";
+  var routes={{ lieux.parcours | jsonify }},order={{ lieux.lieux | jsonify }};
+  routes.forEach(function(route){route.passe_par.forEach(function(location){if(order.indexOf(location)<0)order.push(location);});});
+  var places=order.map(function(location){return [location,routes.filter(function(route){return route.passe_par.indexOf(location)>=0;})];});
+  var wall=document.getElementById("wall"),list=document.getElementById("list"),place=document.getElementById("place"),count=document.getElementById("count"),buttons=[];
+  function selectPlace(index){
+    buttons.forEach(function(button,buttonIndex){button.setAttribute("aria-pressed",buttonIndex===index?"true":"false");});
+    place.textContent=places[index][0];
+    var routeCount=places[index][1].length;
+    count.textContent=routeCount===1?"Un parcours y passe.":routeCount+" parcours y passent.";
+    list.innerHTML=places[index][1].map(function(route){
+      return "<li><b>"+route.km+" km</b><span>"+route.texte+'</span><a href="http://www.openrunner.com/index.php?id='+route.openrunner+'">Voir le plan<span class="sr"> du parcours de '+route.km+" km</span></a></li>";
     }).join("");
   }
-  P.forEach(function(p,i){
-    var b=document.createElement("button");b.type="button";b.textContent=p[0];
-    b.addEventListener("click",function(){pick(i);});
-    wall.appendChild(b);btns.push(b);
+  places.forEach(function(placeData,index){
+    var button=document.createElement("button");button.type="button";button.textContent=placeData[0];
+    button.addEventListener("click",function(){selectPlace(index);});
+    wall.appendChild(button);buttons.push(button);
   });
-  pick(0);
+  selectPlace(0);
 })();
 (function(){
-  var sec=document.getElementById("membres"),ul=document.getElementById("polas"),score=document.getElementById("score");
-  var cache={{ membres.jeu_cache | jsonify }},lis=[].slice.call(ul.children),cartes=[].slice.call(ul.querySelectorAll("li:not(.sans) .pola"));
-  var bouton=document.createElement("button");bouton.type="button";bouton.className="jouer";bouton.textContent={{ membres.jeu | jsonify }};
-  function compter(){score.textContent=ul.querySelectorAll('[aria-pressed="true"]').length+" / "+cartes.length;}
-  function melanger(t){
-    t=t.slice();
-    for(var i=t.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),x=t[i];t[i]=t[j];t[j]=x;}
-    return t;
+  var section=document.getElementById("membres"),list=document.getElementById("polas"),score=document.getElementById("score");
+  var hiddenLabel={{ membres.jeu_cache | jsonify }},items=[].slice.call(list.children),cards=[].slice.call(list.querySelectorAll("li:not(.sans) .pola"));
+  var button=document.createElement("button");button.type="button";button.className="jouer";button.textContent={{ membres.jeu | jsonify }};
+  function updateScore(){score.textContent=list.querySelectorAll('[aria-pressed="true"]').length+" / "+cards.length;}
+  function shuffle(array){
+    array=array.slice();
+    for(var index=array.length-1;index>0;index--){var swapIndex=Math.floor(Math.random()*(index+1)),temp=array[index];array[index]=array[swapIndex];array[swapIndex]=temp;}
+    return array;
   }
-  function montrer(c,vu){
-    c.setAttribute("aria-pressed",vu?"true":"false");
-    c.setAttribute("aria-label",vu?c.querySelector(".nom").textContent:cache);
+  function showName(card,visible){
+    card.setAttribute("aria-pressed",visible?"true":"false");
+    card.setAttribute("aria-label",visible?card.querySelector(".nom").textContent:hiddenLabel);
   }
-  function mode(m){
-    var jeu=m==="jeu";
-    sec.setAttribute("data-mode",m);
-    bouton.setAttribute("aria-pressed",jeu?"true":"false");
-    (jeu?melanger(lis):lis).forEach(function(li){ul.appendChild(li);});
-    cartes.forEach(function(c){
-      c.querySelector("img").alt=jeu?"":c.querySelector(".nom").textContent;
-      if(jeu){c.setAttribute("role","button");c.tabIndex=0;montrer(c,false);}
-      else ["role","tabindex","aria-pressed","aria-label"].forEach(function(a){c.removeAttribute(a);});
+  function setMode(newMode){
+    var game=newMode==="jeu";
+    section.setAttribute("data-mode",newMode);
+    button.setAttribute("aria-pressed",game?"true":"false");
+    (game?shuffle(items):items).forEach(function(item){list.appendChild(item);});
+    cards.forEach(function(card){
+      card.querySelector("img").alt=game?"":card.querySelector(".nom").textContent;
+      if(game){card.setAttribute("role","button");card.tabIndex=0;showName(card,false);}
+      else ["role","tabindex","aria-pressed","aria-label"].forEach(function(attribute){card.removeAttribute(attribute);});
     });
-    compter();
+    updateScore();
   }
-  function retourner(c){montrer(c,c.getAttribute("aria-pressed")!=="true");compter();}
-  function carte(e){return e.target.closest('[role="button"]');}
-  bouton.addEventListener("click",function(){mode(sec.getAttribute("data-mode")==="jeu"?"album":"jeu");});
-  ul.addEventListener("click",function(e){var c=carte(e);if(c)retourner(c);});
-  ul.addEventListener("keydown",function(e){
-    var c=carte(e);
-    if(!c||(e.key!=="Enter"&&e.key!==" "))return;
-    e.preventDefault();
-    if(!e.repeat)retourner(c);
+  function toggleCard(card){showName(card,card.getAttribute("aria-pressed")!=="true");updateScore();}
+  function getCard(event){return event.target.closest('[role="button"]');}
+  button.addEventListener("click",function(){setMode(section.getAttribute("data-mode")==="jeu"?"album":"jeu");});
+  list.addEventListener("click",function(event){var card=getCard(event);if(card)toggleCard(card);});
+  list.addEventListener("keydown",function(event){
+    var card=getCard(event);
+    if(!card||(event.key!=="Enter"&&event.key!==" "))return;
+    event.preventDefault();
+    if(!event.repeat)toggleCard(card);
   });
-  sec.querySelector(".tete").appendChild(bouton);
-  mode("album");
+  section.querySelector(".tete").appendChild(button);
+  setMode("album");
 })();
 </script>
 </body>
