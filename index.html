@@ -309,7 +309,7 @@ footer{padding:1.25rem max(var(--m),calc(50% - 36rem)) 2.25rem;font-size:.9rem;d
   <ul class="partners">
     {%- for p in partenaires.partenaires %}
     <li>
-      <div>{% if p.site %}<a href="{{ p.site }}">{% endif %}<img src="{{ p.logo }}" alt="{{ p.nom }}" width="{{ p.logo_largeur }}" height="{{ p.logo_hauteur }}" loading="lazy">{% if p.site %}</a>{% endif %}</div>
+      <div>{% if p.site %}<a href="{{ p.site }}">{% endif %}<img src="{{ p.logo }}" alt="{{ p.nom }}" loading="lazy">{% if p.site %}</a>{% endif %}</div>
       <div>
         <h3>{{ p.nom }}</h3>
         <p>{{ p.texte }}</p>

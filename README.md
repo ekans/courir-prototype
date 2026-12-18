@@ -6,6 +6,8 @@ En ligne : https://ekans.github.io/courir-prototype/
 
 ## Modifier un texte
 
+Le [guide d'édition](GUIDE_EDITION.md) décrit les procédures pour les personnes qui ne connaissent pas les langages techniques du site.
+
 Chaque rubrique du site a son fichier dans [`_rubriques/`](_rubriques) :
 
 | Fichier | Rubrique |
@@ -40,9 +42,9 @@ Retirer un membre du trombinoscope : supprimer son bloc dans `membres.md`, puis 
 
 Corriger le nom d'un membre du trombinoscope : changer `prenom:` ou `nom:` dans son bloc de `membres.md`.
 
-Changer la photo d'un membre du trombinoscope : déposer la nouvelle photo dans `photos/membres/` sous le même nom que l'ancienne, elle la remplace. Sur la page, la photo est recadrée en carré, centrée un peu au-dessus du milieu. Une photo de téléphone est lourde : la réduire à environ 400 pixels de large avant de la déposer garde la page rapide.
+Changer la photo d'un membre du trombinoscope : déposer la nouvelle photo dans `photos/membres/` sous le même nom que l'ancienne, elle la remplace. Sur la page, la photo est recadrée en carré, centrée un peu au-dessus du milieu. Une photo de téléphone est lourde : la réduire à environ 400 pixels de large avant de la déposer garde la page rapide. Les images de plus de 2 Mo sont refusées par la validation.
 
-Ajouter un partenaire : copier un bloc qui commence par `- nom:` dans `partenaires.md` et changer ses valeurs. `logo_largeur` et `logo_hauteur` sont la taille de l'image en pixels. Sans ligne `site:`, le partenaire s'affiche sans lien. Sous `reseaux:`, chaque bloc `- nom:` ajoute un lien vers un réseau social. Instagram, Facebook, Telegram et Twitter ont leur icône.
+Ajouter un partenaire : déposer son logo dans `photos/partenaires/`, copier un bloc qui commence par `- nom:` dans `partenaires.md` et changer ses valeurs. Les dimensions du logo sont gérées par la mise en page. Sans ligne `site:`, le partenaire s'affiche sans lien. Sous `reseaux:`, chaque bloc `- nom:` ajoute un lien vers un réseau social. Instagram, Facebook, Telegram et Twitter ont leur icône.
 
 Ajouter un parcours : copier un bloc qui commence par `- km:` dans `lieux.md` et changer ses valeurs. Le nombre après `openrunner:` est le numéro du parcours sur OpenRunner. Un lieu cité dans `passe_par` mais absent de la liste `lieux` s'ajoute tout seul à la fin.
 
@@ -53,8 +55,19 @@ Si le haut d'un fichier contient une erreur, le site n'est pas mis à jour et la
 - `index.html` : la mise en page, les couleurs et le code de la page. Il assemble les rubriques, dans l'ordre de la page.
 - `_config.yml` : les réglages de Jekyll, qui fabrique le site.
 - `.github/workflows/` : les deux publications automatiques, celle du site et celle des aperçus de PR.
-- `photos/` : les photos servies avec le site : dans `photos/bureau/` celles des membres du bureau, dans `photos/membres/` celles du trombinoscope.
-- Les autres images et le PDF sont chargés depuis [courir-fonsegrives.fr](https://courir-fonsegrives.fr).
+- `photos/` : les images servies avec le site, rangées par usage : accueil, affiche, bureau, membres et partenaires.
+- `documents/` : les documents à télécharger, comme le bulletin d'adhésion.
+- `scripts/valider_contenus.rb` : le contrôle des champs, des listes, des liens et des médias.
+
+## Valider les contenus
+
+Avec Ruby installé, depuis la racine du dépôt :
+
+```sh
+ruby scripts/valider_contenus.rb
+```
+
+Le même contrôle s'exécute automatiquement lors de la construction d'un aperçu et avant la publication.
 
 ## Voir en local
 
