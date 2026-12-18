@@ -7,3 +7,7 @@ kramdown:
   smart_quotes: apos,apos,quot,quot
 
 strict_front_matter: true
+
+exclude:
+  - README.md
+  - scripts

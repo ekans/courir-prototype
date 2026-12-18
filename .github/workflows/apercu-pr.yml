@@ -24,6 +24,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Valider les contenus
+        if: github.event.action != 'closed'
+        run: ruby scripts/valider_contenus.rb
+
       - name: Construire le site avec Jekyll
         if: github.event.action != 'closed'
         uses: actions/jekyll-build-pages@44a6e6beabd48582f863aeeb6cb2151cc1716697 # v1.0.13
@@ -71,7 +75,7 @@ jobs:
               per_page: 100,
             });
             const previous = comments.find(
-              (c) => c.user.login === 'github-actions[bot]' && c.body.includes(marker),
+              (comment) => comment.user.login === 'github-actions[bot]' && comment.body.includes(marker),
             );
 
             if (previous) {
