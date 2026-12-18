@@ -14,6 +14,31 @@ Utilisez seulement ces trois dossiers :
 
 Ne modifiez pas `index.html`, `_config.yml`, `.github/workflows/` ou `gh-pages` pour changer un contenu.
 
+### Pilote Sveltia CMS : accueil et balade
+
+Le pilote concerne seulement `_rubriques/accueil.md` et `_rubriques/balade.md`. Les autres rubriques se modifient toujours manuellement.
+
+Pendant le pilote, ouvrez l’aperçu indiqué dans les commentaires de la PR, puis ajoutez `admin/` à son URL.
+
+1. Connectez-vous avec votre compte GitHub. Un mainteneur doit vous avoir donné le rôle **Write** sur le dépôt.
+2. Ouvrez **Pilote Sveltia**, puis **Accueil** ou **Balade de la Saune**.
+3. Modifiez les champs. Pour une image, ajoutez ou remplacez le fichier dans `photos/`, puis vérifiez sa description. Taille maximum : **2 Mio**.
+4. Cliquez sur **Enregistrer**. Sveltia crée une branche et une PR, sans commit direct sur `main`.
+5. Dans la PR, attendez les contrôles verts et ouvrez l’aperçu ajouté dans les commentaires.
+6. Vérifiez le rendu sur mobile et ordinateur portable. Un mainteneur relit puis fusionne la PR sur GitHub.
+
+Les boutons de publication sont masqués dans Sveltia, y compris sur une preview. Ne fusionnez pas vous-même : la publication reste une action humaine sur GitHub.
+
+#### Checklist du pilote
+
+- [ ] Seulement l’accueil, la balade et leurs images attendues apparaissent dans le diff.
+- [ ] La validation Ruby et le build Jekyll sont verts.
+- [ ] Sveltia a créé automatiquement la PR ; aucun commit direct n’est arrivé sur `main`.
+- [ ] L’ajout et le remplacement d’une image fonctionnent, avec une description à jour.
+- [ ] Le rendu est correct sur mobile et ordinateur portable, images comprises.
+- [ ] Aucun bouton de publication n’est disponible dans l’admin de la preview.
+- [ ] Les autres rubriques sont inchangées et un mainteneur a relu avant fusion.
+
 ### Trouver le fichier
 
 | Fichier dans `_rubriques/` | Contenu |
@@ -82,6 +107,15 @@ Avec Ruby installé, lancez le même contrôle avec :
 ```sh
 ruby scripts/valider_contenus.rb
 ```
+
+### Entretenir le pilote Sveltia
+
+- `admin/index.html` charge le CDN officiel **sans version épinglée**. Surveillez les [versions de Sveltia](https://github.com/sveltia/sveltia-cms/releases) et sa [politique de sécurité](https://github.com/sveltia/sveltia-cms/blob/main/SECURITY.md) : seule la dernière version est maintenue. Testez le pilote après chaque changement majeur.
+- `admin/config.yml` est limité aux deux fichiers du pilote. Toute extension aux autres rubriques demande une PR séparée, avec validation, aperçus et tests mobile et ordinateur portable.
+- OAuth utilise le [Worker officiel Sveltia](https://github.com/sveltia/sveltia-cms-auth) et une GitHub App limitée à ce dépôt. L’URL du Worker se règle dans `backend.base_url`. Les éditeurs ont besoin du rôle GitHub **Write** ; l’app demande **Contents** et **Pull requests** en lecture/écriture, pas les workflows.
+- Les secrets du Worker et sa liste `ALLOWED_DOMAINS` sont configurés dans Cloudflare, jamais dans le dépôt. Le Worker se met à jour manuellement : relisez son guide et son commit avant tout redéploiement.
+- Les chemins `./photos` sont intentionnels pour que les images fonctionnent dans le sous-dossier GitHub Pages et dans les previews. Ne les remplacez pas par `/photos` sans tester les deux rendus.
+- `publish: false` et `direct_publish: false` retirent les commandes de publication de l’interface ; ce ne sont pas des protections GitHub. `main` doit refuser les pushes directs et exiger les contrôles ainsi qu’une relecture humaine. La médiathèque autonome est en lecture seule ; une image jointe à une rubrique suit sa PR.
 
 <details>
 <summary><strong>Voir le site en local avec Docker ou Podman</strong></summary>

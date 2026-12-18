@@ -1,0 +1,71 @@
+# yaml-language-server: $schema=https://unpkg.com/@sveltia/cms/schema/sveltia-cms.json
+
+backend:
+  name: github
+  repo: ekans/courir-prototype
+  branch: main
+  base_url: "https://sveltia-cms-auth.david-lebouquin-cloudflare.workers.dev"
+
+app_title: "Courir Fonsegrives"
+site_url: "https://ekans.github.io/courir-prototype/"
+show_preview_links: false
+
+publish_mode:
+  type: editorial_workflow
+  direct_publish: false
+  allow_incomplete_drafts: false
+
+media_folder: /photos
+public_folder: /photos
+
+asset_library:
+  readonly: true
+
+media_libraries:
+  default:
+    config:
+      max_file_size: 2097152
+      folders: [field]
+
+collections:
+  - name: pilot_content
+    label: "Pilote Sveltia"
+    description: "Pilote limité à l’accueil et à la balade. Après relecture, un mainteneur fusionne la PR sur GitHub."
+    publish: false
+    files:
+      - name: home
+        label: "Accueil"
+        file: "_rubriques/accueil.md"
+        format: yaml-frontmatter
+        fields:
+          - { name: titre, label: "Titre", widget: string, required: true }
+          - { name: chapo, label: "Introduction", widget: text, required: true }
+          - { name: bouton, label: "Texte du bouton", widget: string, required: true }
+          - name: photo
+            label: "Photo"
+            widget: image
+            required: true
+            choose_url: false
+            media_folder: /photos
+            public_folder: ./photos
+          - { name: photo_description, label: "Description de la photo", widget: text, required: true }
+          - { name: titre_onglet, label: "Titre de l’onglet", widget: string, required: true }
+          - { name: description_moteurs, label: "Description pour les moteurs de recherche", widget: text, required: true }
+      - name: walk
+        label: "Balade de la Saune"
+        file: "_rubriques/balade.md"
+        format: yaml-frontmatter
+        fields:
+          - { name: titre, label: "Titre", widget: string, required: true }
+          - { name: date_course, label: "Date ou prochaine édition", widget: string, required: true }
+          - name: affiche
+            label: "Affiche"
+            widget: image
+            required: true
+            choose_url: false
+            media_folder: /photos
+            public_folder: ./photos
+          - { name: affiche_description, label: "Description de l’affiche", widget: text, required: true }
+          - { name: site, label: "Adresse du site", widget: string, required: true }
+          - { name: bouton, label: "Texte du bouton", widget: string, required: true }
+          - { name: body, label: "Texte de la balade", widget: markdown, required: false }
