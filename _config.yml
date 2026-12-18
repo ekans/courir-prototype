@@ -9,5 +9,5 @@ kramdown:
 strict_front_matter: true
 
 exclude:
-  - GUIDE_EDITION.md
+  - README.md
   - scripts
